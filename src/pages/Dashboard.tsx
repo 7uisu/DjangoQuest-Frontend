@@ -350,9 +350,11 @@ const Dashboard: React.FC = () => {
   const currentLevel = Math.floor(currentXP / xpPerLevel);
   const nextLevelXP = (currentLevel + 1) * xpPerLevel;
   const xpProgress = ((currentXP % xpPerLevel) / xpPerLevel) * 100;
+  const gameSyncDate = user.game_last_synced_at ? new Date(user.game_last_synced_at) : null;
+  const gameSyncIsStale = !gameSyncDate || Date.now() - gameSyncDate.getTime() > 7 * 24 * 60 * 60 * 1000;
 
   return (
-    <Box sx={{ minHeight: '100vh', width: '100vw', backgroundColor: "background.default", backgroundAttachment: 'fixed', backgroundSize: 'cover', display: 'flex', justifyContent: 'center', pt: 10, pb: 6 }}>
+    <Box sx={{ minHeight: '100vh', width: '100%', minWidth: 0, overflowX: 'hidden', backgroundColor: "background.default", backgroundAttachment: 'fixed', backgroundSize: 'cover', display: 'flex', justifyContent: 'center', pt: { xs: 9, sm: 10 }, pb: 6 }}>
       <Container maxWidth="lg">
         <Fade in={true} timeout={800}>
           <Box sx={{ mb: 5 }}>
@@ -360,6 +362,22 @@ const Dashboard: React.FC = () => {
             <Typography variant="h6" sx={{ color: alpha(theme.palette.text.primary, 0.8),  }}>Check out your latest achievements and track your progress.</Typography>
           </Box>
         </Fade>
+
+        <Alert severity={gameSyncIsStale ? 'warning' : 'info'} sx={{ mb: 3, alignItems: 'center' }}>
+          <Typography variant="body2">
+            {gameSyncDate
+              ? `Game progress last synced ${gameSyncDate.toLocaleString()}. This website shows the latest save received by the server; newer offline progress may not appear here yet.`
+              : 'No game save has synced to this account yet. Progress played offline may not appear on this website until the game connects and uploads a save.'}
+            {user.game_last_opened_at && ` Last game session reported: ${new Date(user.game_last_opened_at).toLocaleString()}.`}
+          </Typography>
+        </Alert>
+
+        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 3, borderColor: 'divider' }}>
+          <Typography variant="subtitle1" fontWeight={700} gutterBottom>How to read your progress</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Story progress tracks required story milestones. Grades show academic results. Learning Mode is optional practice, and Junior Web Developer is bonus DLC; neither changes your Story progress.
+          </Typography>
+        </Paper>
 
         {showJourneyBanner && (
           <Paper
@@ -672,6 +690,23 @@ const Dashboard: React.FC = () => {
                         <Chip label={`Python History Remedial: ${user.ch1_remedial_score ?? 0} / 5`} sx={{ bgcolor: alpha(theme.palette.error.main, 0.2), color: theme.palette.error.light }} />
                       )}
                     </Box>
+                    <Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: alpha(theme.palette.text.primary, 0.65) }}>
+                      Challenge activity — {(['story', 'learning', 'dlc'] as const).map((mode) => {
+                        const entries = (user.activity_summaries ?? []).filter((item) => item.mode === mode);
+                        const completed = entries.filter((item) => item.status === 'completed').length;
+                        return `${mode === 'dlc' ? 'DLC' : mode === 'story' ? 'Story' : 'Practice'}: ${completed} complete, ${entries.reduce((sum, item) => sum + item.attempt_count, 0)} attempts, ${entries.reduce((sum, item) => sum + item.hints_requested, 0)} hints`;
+                      }).join(' · ')}. DLC progress: {user.dlc_progress?.shifts_completed ?? 0} shifts, {user.dlc_progress?.modules_cleared?.length ?? 0} modules cleared{user.dlc_progress?.promotion_rank ? `, rank ${user.dlc_progress.promotion_rank}` : ''}.
+                    </Typography>
+                    {(user.activity_summaries?.length ?? 0) > 0 && (
+                      <Box sx={{ mt: 2 }}>
+                        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Recent challenge activity</Typography>
+                        {user.activity_summaries!.slice(-5).reverse().map((activity) => (
+                          <Typography key={`${activity.mode}:${activity.activity_id}`} variant="caption" sx={{ display: 'block', color: alpha(theme.palette.text.primary, 0.7) }}>
+                            {activity.activity_id} · {activity.mode} · {activity.status} · {activity.attempt_count} attempts · {activity.hints_requested} hints · {activity.updated_at}
+                          </Typography>
+                        ))}
+                      </Box>
+                    )}
                   </Grid>
 
                   <Grid item xs={12} sx={{ mt: 1 }}>

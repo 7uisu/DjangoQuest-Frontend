@@ -29,6 +29,10 @@ import {
   styled,
   Divider,
   LinearProgress,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from '@mui/material';
 import {
   ContentCopy as CopyIcon,
@@ -53,6 +57,10 @@ const GradientPaper = styled(Paper)(({ theme }) => ({
   borderRadius: theme.shape.borderRadius * 2,
   boxShadow: '0 8px 16px rgba(0,0,0,0.1)',
 }));
+
+const SYNC_STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const isSyncStale = (value?: string | null) => !value || Date.now() - new Date(value).getTime() > SYNC_STALE_AFTER_MS;
+const formatDateTime = (value?: string | null) => value ? new Date(value).toLocaleString() : 'Not reported';
 
 const ClassroomStudents: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -79,6 +87,8 @@ const ClassroomStudents: React.FC = () => {
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const [detailsTarget, setDetailsTarget] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [studentFilter, setStudentFilter] = useState<'all' | 'story' | 'stale_sync' | 'no_save' | 'missing_gwa'>('all');
+  const [studentSort, setStudentSort] = useState<'name' | 'progress' | 'sync'>('name');
 
   useEffect(() => {
     if (id) {
@@ -164,8 +174,26 @@ const ClassroomStudents: React.FC = () => {
 
   if (!selectedClassroom) return null;
 
+  const visibleStudents = selectedClassroom.students
+    .filter((student) => {
+      const query = searchQuery.trim().toLowerCase();
+      const matchesSearch = !query || student.username.toLowerCase().includes(query) || student.email.toLowerCase().includes(query) ||
+        (student.first_name?.toLowerCase() || '').includes(query) || (student.last_name?.toLowerCase() || '').includes(query);
+      if (!matchesSearch) return false;
+      if (studentFilter === 'story') return Boolean(student.game_last_synced_at) && (student.story_progress ?? 0) < 100;
+      if (studentFilter === 'no_save') return !student.game_last_synced_at;
+      if (studentFilter === 'stale_sync') return Boolean(student.game_last_synced_at) && isSyncStale(student.game_last_synced_at);
+      if (studentFilter === 'missing_gwa') return (student.learning_modules_completed ?? 0) >= 7 && (student.story_mode_gwa ?? 0) <= 0;
+      return true;
+    })
+    .sort((a, b) => {
+      if (studentSort === 'progress') return (a.story_progress ?? 0) - (b.story_progress ?? 0);
+      if (studentSort === 'sync') return (a.game_last_synced_at ? new Date(a.game_last_synced_at).getTime() : 0) - (b.game_last_synced_at ? new Date(b.game_last_synced_at).getTime() : 0);
+      return a.username.localeCompare(b.username);
+    });
+
   return (
-    <Box sx={{ minHeight: '100vh', width: '100vw', backgroundColor: "background.default", pt: 10, pb: 6 }}>
+    <Box sx={{ minHeight: '100vh', width: '100%', minWidth: 0, overflowX: 'hidden', backgroundColor: "background.default", pt: { xs: 9, sm: 10 }, pb: 6 }}>
       <Container maxWidth="lg">
         {/* Header */}
         <Fade in timeout={800}>
@@ -188,6 +216,9 @@ const ClassroomStudents: React.FC = () => {
         {/* Alerts */}
         {error && <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {success && <Alert severity="success" sx={{ mb: 3, borderRadius: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
+        <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
+          Story progress measures required story milestones; academic GWAs are course results. Practice counts and optional DLC are engagement summaries, not grades. “May be out of date” means newer offline progress could be missing from the server copy.
+        </Alert>
 
         {/* ── Classroom Analytics ── */}
         {selectedClassroom.students.length > 0 && (() => {
@@ -405,23 +436,38 @@ const ClassroomStudents: React.FC = () => {
               </Typography>
             ) : (
               <Box>
-                <TextField
-                  fullWidth
-                  placeholder="Search by name, username, or email..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  InputProps={{
-                    startAdornment: <SearchIcon sx={{ color: alpha(theme.palette.text.primary, 0.5), mr: 1 }} />,
-                  }}
-                  sx={{
-                    mb: 3,
-                    '& .MuiInputBase-root': { bgcolor: alpha(theme.palette.text.primary, 0.05), color: "text.primary", borderRadius: 2 },
-                    '& .MuiOutlinedInput-notchedOutline': { borderColor: alpha(theme.palette.text.primary, 0.2) },
-                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: alpha(theme.palette.text.primary, 0.4) },
-                  }}
-                />
-                <TableContainer>
-                  <Table>
+                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
+                  <TextField
+                    placeholder="Search students..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    InputProps={{ startAdornment: <SearchIcon sx={{ color: alpha(theme.palette.text.primary, 0.5), mr: 1 }} /> }}
+                    sx={{ flex: '1 1 260px', '& .MuiInputBase-root': { bgcolor: alpha(theme.palette.text.primary, 0.05), color: 'text.primary', borderRadius: 2 } }}
+                  />
+                  <FormControl size="small" sx={{ flex: '1 1 190px' }}>
+                    <InputLabel id="student-filter-label">Show</InputLabel>
+                    <Select labelId="student-filter-label" value={studentFilter} label="Show" onChange={(event) => setStudentFilter(event.target.value as typeof studentFilter)}>
+                      <MenuItem value="all">All students</MenuItem>
+                      <MenuItem value="story">Story in progress</MenuItem>
+                      <MenuItem value="stale_sync">No sync in 7+ days</MenuItem>
+                      <MenuItem value="no_save">No game save received</MenuItem>
+                      <MenuItem value="missing_gwa">All modules done, no course GWA</MenuItem>
+                    </Select>
+                  </FormControl>
+                  <FormControl size="small" sx={{ flex: '1 1 190px' }}>
+                    <InputLabel id="student-sort-label">Sort by</InputLabel>
+                    <Select labelId="student-sort-label" value={studentSort} label="Sort by" onChange={(event) => setStudentSort(event.target.value as typeof studentSort)}>
+                      <MenuItem value="name">Name</MenuItem>
+                      <MenuItem value="progress">Lowest story progress</MenuItem>
+                      <MenuItem value="sync">Oldest sync first</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Box>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                  Sync age is a reminder that the website may not include newer offline progress; it does not confirm that a student is offline.
+                </Typography>
+                <TableContainer sx={{ maxWidth: '100%', overflowX: 'auto' }}>
+                  <Table sx={{ minWidth: 1120 }}>
                     <TableHead>
                       <TableRow>
                         <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.7), fontWeight: 'bold', borderColor: alpha(theme.palette.text.primary, 0.1) }}>Username</TableCell>
@@ -432,21 +478,27 @@ const ClassroomStudents: React.FC = () => {
                         <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.7), fontWeight: 'bold', borderColor: alpha(theme.palette.text.primary, 0.1) }} align="center">Cumulative GWAs</TableCell>
                         <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.7), fontWeight: 'bold', borderColor: alpha(theme.palette.text.primary, 0.1) }}>Email</TableCell>
                         <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.7), fontWeight: 'bold', borderColor: alpha(theme.palette.text.primary, 0.1) }}>Joined</TableCell>
+                        <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.7), fontWeight: 'bold', borderColor: alpha(theme.palette.text.primary, 0.1) }}>Game activity</TableCell>
                         <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.7), fontWeight: 'bold', borderColor: alpha(theme.palette.text.primary, 0.1) }} align="right">Actions</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {selectedClassroom.students.filter(s => {
-                        const sq = searchQuery.toLowerCase();
-                        return (
-                          s.username.toLowerCase().includes(sq) ||
-                          s.email.toLowerCase().includes(sq) ||
-                          (s.first_name?.toLowerCase() || '').includes(sq) ||
-                          (s.last_name?.toLowerCase() || '').includes(sq)
-                        );
-                      }).map((student) => (
+                      {visibleStudents.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                            No students match this search and filter.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {visibleStudents.map((student) => (
                         <TableRow key={student.id} sx={{ '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.05) } }}>
-                          <TableCell sx={{ color: "text.primary", borderColor: alpha(theme.palette.text.primary, 0.1) }}>{student.username}</TableCell>
+                          <TableCell sx={{ color: "text.primary", borderColor: alpha(theme.palette.text.primary, 0.1) }}>
+                            <Typography variant="body2">{student.username}</Typography>
+                            <Typography variant="caption" sx={{ color: alpha(theme.palette.text.primary, 0.62) }}>
+                              Story: {student.activity_overview?.story.attempts ?? 0} attempts · {student.activity_overview?.story.hints ?? 0} hints; Practice: {student.activity_overview?.learning.attempts ?? 0} attempts · {student.activity_overview?.learning.hints ?? 0} hints
+                              {` | DLC: ${student.activity_overview?.dlc.completed ?? 0} challenges, ${student.dlc_progress?.shifts_completed ?? 0} shifts, ${student.dlc_progress?.modules_cleared?.length ?? 0} modules${student.dlc_progress?.promotion_rank ? `, rank ${student.dlc_progress.promotion_rank}` : ''}`}
+                            </Typography>
+                          </TableCell>
                           <TableCell sx={{ borderColor: alpha(theme.palette.text.primary, 0.1), minWidth: 150 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <LinearProgress
@@ -531,6 +583,11 @@ const ClassroomStudents: React.FC = () => {
                           <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.8), borderColor: alpha(theme.palette.text.primary, 0.1) }}>{student.email}</TableCell>
                           <TableCell sx={{ color: alpha(theme.palette.text.primary, 0.7), borderColor: alpha(theme.palette.text.primary, 0.1) }}>
                             {new Date(student.date_joined).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                          </TableCell>
+                          <TableCell sx={{ borderColor: alpha(theme.palette.text.primary, 0.1), minWidth: 200 }}>
+                            <Typography variant="caption" display="block">Opened: {formatDateTime(student.game_last_opened_at)}</Typography>
+                            <Typography variant="caption" display="block">Synced: {formatDateTime(student.game_last_synced_at)}</Typography>
+                            {isSyncStale(student.game_last_synced_at) && <Chip size="small" color="warning" label={student.game_last_synced_at ? 'May be out of date' : 'No save yet'} sx={{ mt: 0.5 }} />}
                           </TableCell>
                           <TableCell align="right" sx={{ borderColor: alpha(theme.palette.text.primary, 0.1) }}>
                             <Tooltip title="View Detailed Grades">

@@ -31,6 +31,10 @@ export interface StudentData {
   thesis_status?: { progress: number; completed: boolean; completed_at: string };
   total_xp?: number;
   achievements_count?: number;
+  activity_overview?: Record<'story' | 'learning' | 'dlc', { activities: number; attempts: number; hints: number; completed: number }>;
+  dlc_progress?: { shifts_completed?: number; modules_cleared?: string[]; promotion_rank?: string; shift_day?: number };
+  game_last_synced_at?: string | null;
+  game_last_opened_at?: string | null;
 }
 
 export interface ClassroomDetailData extends ClassroomData {

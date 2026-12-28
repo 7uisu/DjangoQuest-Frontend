@@ -167,7 +167,7 @@ const MyClassroom: React.FC = () => {
      ══════════════════════════════════════════════════════════ */
   if (!classroomId) {
     return (
-      <Box sx={{ minHeight: '100vh', width: '100vw', backgroundColor: "background.default", backgroundAttachment: 'fixed', pt: 10, pb: 8 }}>
+      <Box sx={{ minHeight: '100vh', width: '100%', minWidth: 0, overflowX: 'hidden', backgroundColor: "background.default", backgroundAttachment: 'fixed', pt: { xs: 9, sm: 10 }, pb: 8 }}>
         <Container maxWidth="lg">
           {/* Header */}
           <Fade in timeout={600}>
@@ -298,7 +298,7 @@ const MyClassroom: React.FC = () => {
   const restList = leaderboard.slice(3);
 
   return (
-    <Box sx={{ minHeight: '100vh', width: '100vw', backgroundColor: "background.default", backgroundAttachment: 'fixed', pt: 10, pb: 8 }}>
+    <Box sx={{ minHeight: '100vh', width: '100%', minWidth: 0, overflowX: 'hidden', backgroundColor: "background.default", backgroundAttachment: 'fixed', pt: { xs: 9, sm: 10 }, pb: 8 }}>
       <Container maxWidth="lg">
 
         {/* ── Header ── */}

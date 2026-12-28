@@ -85,7 +85,7 @@ const TutorialList: React.FC = () => {
   }, [isAuthenticated, user]);
 
   const rootContainerStyle = {
-    minHeight: '100vh', width: '100vw', display: 'flex', flexDirection: 'column',
+    minHeight: '100vh', width: '100%', minWidth: 0, overflowX: 'hidden', display: 'flex', flexDirection: 'column',
     overflow: 'auto', boxSizing: 'border-box' as const, backgroundColor: 'background.default', color: 'text.primary',
     paddingTop: '32px'
   };

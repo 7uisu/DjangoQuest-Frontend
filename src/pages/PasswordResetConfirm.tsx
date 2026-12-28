@@ -95,7 +95,7 @@ const PasswordResetConfirm: React.FC = () => {
     <Box
       sx={{
         minHeight: '100vh',
-        width: '100vw',
+        width: '100%',
         backgroundColor: 'background.default',
         display: 'flex',
         justifyContent: 'center',

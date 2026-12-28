@@ -283,7 +283,7 @@ const TeacherDashboard: React.FC = () => {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', width: '100vw', backgroundColor: "background.default", pt: 10, pb: 6 }}>
+    <Box sx={{ minHeight: '100vh', width: '100%', minWidth: 0, overflowX: 'hidden', backgroundColor: "background.default", pt: { xs: 9, sm: 10 }, pb: 6 }}>
       <Container maxWidth="lg">
         {/* Header */}
         <Fade in timeout={800}>

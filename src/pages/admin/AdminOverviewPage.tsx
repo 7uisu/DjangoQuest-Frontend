@@ -89,6 +89,7 @@ const AdminOverviewPage: React.FC = () => {
     { title: 'Total Classrooms', value: stats?.total_classrooms || 0, icon: <ClassroomIcon />, color: '#fbbf24' },
     { title: 'Total Feedback', value: stats?.total_feedback || 0, icon: <FeedbackIcon />, color: '#f97316' },
     { title: 'Total Announcements', value: stats?.total_announcements || 0, icon: <CampaignIcon />, color: '#315a7d' },
+    { title: 'Tracked Activities', value: stats?.activity_records || 0, icon: <FeedbackIcon />, color: '#315a7d' },
   ];
 
   const totalTypeCount = (stats?.feedback_by_type?.game || 0) + (stats?.feedback_by_type?.website || 0) + (stats?.feedback_by_type?.classroom || 0) || 1;
@@ -121,6 +122,12 @@ const AdminOverviewPage: React.FC = () => {
       </Box>
 
       {/* Analytics Row */}
+      {stats && !loading && (
+        <Typography variant="caption" sx={{ display: 'block', mt: 2, color: 'var(--mui-palette-text-secondary)' }}>
+          Activity records by mode — Story {stats.story_activity_records}; Practice {stats.learning_activity_records}; DLC {stats.dlc_activity_records}. Story challenge completions: {stats.story_activity_completions}. DLC learners: {stats.dlc_users_with_progress}; shifts completed: {stats.dlc_shift_completions}; modules cleared: {stats.dlc_module_completions}.
+        </Typography>
+      )}
+
       {stats && !loading && (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' }, gap: 2.5, mt: 3 }}>
           {/* Feedback by Type */}

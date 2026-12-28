@@ -48,6 +48,10 @@ export interface User {
   is_superuser: boolean;
   date_joined: string;
   profile: ProfileData;
+  activity_summaries?: { activity_id: string; mode: 'story' | 'learning' | 'dlc'; status: string; attempt_count: number; hints_requested: number; updated_at: string; completed_at?: string | null }[];
+  dlc_progress?: { shifts_completed?: number; modules_cleared?: string[]; promotion_rank?: string; shift_day?: number };
+  game_last_synced_at?: string | null;
+  game_last_opened_at?: string | null;
   achievements: UserAchievement[];
   certificates?: CertificateData[];
   story_progress?: number;

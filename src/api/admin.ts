@@ -13,6 +13,14 @@ export interface AdminStats {
   avg_game_rating: number;
   avg_website_rating: number;
   avg_classroom_rating: number;
+  activity_records: number;
+  story_activity_records: number;
+  learning_activity_records: number;
+  dlc_activity_records: number;
+  story_activity_completions: number;
+  dlc_users_with_progress: number;
+  dlc_shift_completions: number;
+  dlc_module_completions: number;
 }
 
 export interface AdminUser {
